@@ -70,6 +70,26 @@ public class SupportController : ControllerBase
         return Ok(ToResult(existing));
     }
 
+    [HttpGet("triage")]
+    public async Task<IActionResult> GetAll([FromQuery] string? severity = null, [FromQuery] string? category = null)
+    {
+        var query = _context.SupportTickets.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(severity))
+            query = query.Where(t => t.Severity == severity);
+
+        if (!string.IsNullOrWhiteSpace(category))
+            query = query.Where(t => t.Category == category);
+
+        var tickets = await query
+            .OrderByDescending(t => t.PriorityScore)
+            .ThenByDescending(t => t.ReportedAt)
+            .ToListAsync();
+
+        return Ok(tickets);
+    }
+
+
     [HttpGet("triage/examples")]
     public ActionResult<IEnumerable<SupportTicketDto>> Examples()
     {

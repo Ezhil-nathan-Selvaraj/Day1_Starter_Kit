@@ -26,6 +26,27 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
 
+// Auto-migrate on startup - so Docker + fresh SQL just works
+// Retry: SQL container may still be starting when API starts
+for (int attempt = 1; attempt <= 10; attempt++)
+{
+    try
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PatientOnLineDbContext>();
+        db.Database.Migrate();
+        Console.WriteLine("Database migrated successfully.");
+        break;
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Migration attempt {attempt}/10 failed: {ex.Message}");
+        if (attempt == 10) throw;
+        Thread.Sleep(2000);
+    }
+}
+
+
 // Keep WeatherForecast for reference
 var summaries = new[] { "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching" };
 app.MapGet("/weatherforecast", () =>
