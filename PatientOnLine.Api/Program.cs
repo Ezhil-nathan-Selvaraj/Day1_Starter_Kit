@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PatientOnLine.Api.Data;
+using PatientOnLine.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,7 @@ builder.Services.AddOpenApi();
 // Day 4 - EF Core + SQL Server
 builder.Services.AddDbContext<PatientOnLineDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddScoped<TriageService>();
 
 var app = builder.Build();
 

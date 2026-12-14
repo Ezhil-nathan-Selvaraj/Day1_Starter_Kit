@@ -1,22 +1,73 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using PatientOnLine.Api.Data;
 using PatientOnLine.Api.Models;
 using PatientOnLine.Api.Services;
+
 namespace PatientOnLine.Api.Controllers;
 
 [ApiController]
 [Route("api/support")]
 public class SupportController : ControllerBase
 {
-    private readonly TriageService _triage = new();
+    private readonly PatientOnLineDbContext _context;
+    private readonly TriageService _triage;
+
+    public SupportController(PatientOnLineDbContext context, TriageService triage)
+    {
+        _context = context;
+        _triage = triage;
+    }
 
     [HttpPost("triage")]
-    public ActionResult<TriageResultDto> Triage([FromBody] SupportTicketDto ticket)
+    public async Task<ActionResult<TriageResultDto>> Triage([FromBody] SupportTicketDto ticket)
     {
         if (string.IsNullOrWhiteSpace(ticket.Description))
-            return BadRequest("Description required");
+            return ValidationProblem("Description is required");
+        if (string.IsNullOrWhiteSpace(ticket.PatientId))
+            return ValidationProblem("PatientId is required");
+
         if (string.IsNullOrWhiteSpace(ticket.TicketId))
             ticket.TicketId = $"T-{Random.Shared.Next(1000, 9999)}";
-        return Ok(_triage.Triage(ticket));
+
+        // Idempotency: same TicketId -> return stored result, don't re-triage
+        var existing = await _context.SupportTickets.FindAsync(ticket.TicketId);
+        if (existing != null)
+        {
+            return Ok(ToResult(existing));
+        }
+
+        var result = _triage.Triage(ticket);
+
+        var record = new SupportTicketRecord
+        {
+            TicketId = ticket.TicketId,
+            PatientId = ticket.PatientId,
+            Title = ticket.Title,
+            Description = ticket.Description,
+            Product = ticket.Product,
+            ReportedAt = ticket.ReportedAt,
+            Category = result.Category,
+            Severity = result.Severity,
+            PriorityScore = result.PriorityScore,
+            SuggestedOwner = result.SuggestedOwner,
+            DraftRca = result.DraftRca,
+            RecommendedAction = result.RecommendedAction,
+            RequiresHumanApproval = result.RequiresHumanApproval
+        };
+
+        _context.SupportTickets.Add(record);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetTicket), new { ticketId = record.TicketId }, result);
+    }
+
+    [HttpGet("triage/{ticketId}")]
+    public async Task<ActionResult<TriageResultDto>> GetTicket(string ticketId)
+    {
+        var existing = await _context.SupportTickets.FindAsync(ticketId);
+        if (existing == null) return NotFound(new { message = $"Ticket {ticketId} not found" });
+        return Ok(ToResult(existing));
     }
 
     [HttpGet("triage/examples")]
@@ -28,4 +79,16 @@ public class SupportController : ControllerBase
             new SupportTicketDto { TicketId="T-1002", PatientId="P-1002", Title="Prescription dose mismatch", Description="Prescription dialysate volume mismatch between Therapy Monitor and PatientOnLine", Product="Therapy Monitor" },
         });
     }
+
+    private static TriageResultDto ToResult(SupportTicketRecord r) => new()
+    {
+        TicketId = r.TicketId,
+        Category = r.Category,
+        Severity = r.Severity,
+        PriorityScore = r.PriorityScore,
+        SuggestedOwner = r.SuggestedOwner,
+        DraftRca = r.DraftRca,
+        RecommendedAction = r.RecommendedAction,
+        RequiresHumanApproval = r.RequiresHumanApproval
+    };
 }

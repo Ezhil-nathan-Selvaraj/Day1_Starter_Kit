@@ -9,6 +9,7 @@ public class PatientOnLineDbContext : DbContext
     public PatientOnLineDbContext(DbContextOptions<PatientOnLineDbContext> options) : base(options) { }
 
     public DbSet<PatientTherapyDto> Therapies => Set<PatientTherapyDto>();
+    public DbSet<SupportTicketRecord> SupportTickets => Set<SupportTicketRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
