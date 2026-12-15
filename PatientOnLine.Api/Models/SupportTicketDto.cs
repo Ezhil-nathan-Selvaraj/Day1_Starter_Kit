@@ -3,12 +3,14 @@ namespace PatientOnLine.Api.Models;
 
 public class SupportTicketDto
 {
-    public string TicketId { get; set; } = string.Empty;
-    public string PatientId { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public string Product { get; set; } = string.Empty;
-    public DateTime ReportedAt { get; set; } = DateTime.UtcNow;
+    public string? TicketId { get; set; }
+    public string? PatientId { get; set; }
+    public string? Title { get; set; }
+    public string? Description { get; set; }
+    public string? Product { get; set; }
+    public DateTime ReportedAt { get; set; }
+    public string? Category { get; set; }
+    public string? Severity { get; set; }  
 }
 
 public class TriageResultDto

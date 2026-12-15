@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using PatientOnLine.Api.Data;
 using PatientOnLine.Api.Services;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +16,19 @@ builder.Services.AddDbContext<PatientOnLineDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<TriageService>();
 
+// Day 8: Rate limiting - 10 req/min per IP on triage
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("triage", opt =>
+    {
+        opt.PermitLimit = 10;
+        opt.Window = TimeSpan.FromMinutes(1);
+        opt.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
+        opt.QueueLimit = 0;
+    });
+    options.RejectionStatusCode = 429;
+});
+
 var app = builder.Build();
 
 // Configure pipeline
@@ -23,6 +38,23 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Day 8: API Key auth for triage only - /health stays public
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/support/triage"))
+    {
+        var expected = builder.Configuration["ApiKey"] ?? "dev-key-day8";
+        if (!context.Request.Headers.TryGetValue("X-Api-Key", out var key) || key != expected)
+        {
+            context.Response.StatusCode = 401;
+            await context.Response.WriteAsJsonAsync(new { error = "Unauthorized - missing or invalid X-Api-Key" });
+            return;
+        }
+    }
+    await next();
+});
+
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.6-Day7", environment = app.Environment.EnvironmentName });

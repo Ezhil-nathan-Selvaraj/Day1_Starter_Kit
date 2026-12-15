@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PatientOnLine.Api.Data;
 using PatientOnLine.Api.Models;
 using PatientOnLine.Api.Services;
-
+using Microsoft.AspNetCore.RateLimiting;
 namespace PatientOnLine.Api.Controllers;
 
 [ApiController]
@@ -20,12 +20,19 @@ public class SupportController : ControllerBase
     }
 
     [HttpPost("triage")]
+    [EnableRateLimiting("triage")]
     public async Task<ActionResult<TriageResultDto>> Triage([FromBody] SupportTicketDto ticket)
     {
         if (string.IsNullOrWhiteSpace(ticket.Description))
             return ValidationProblem("Description is required");
+
+        // Day 8: Validation — put it here
         if (string.IsNullOrWhiteSpace(ticket.PatientId))
-            return ValidationProblem("PatientId is required");
+            return BadRequest(new { error = "PatientId is required" });
+
+        var allowed = new[] { "Low", "Medium", "High", "Critical" };
+        if (!allowed.Contains(ticket.Severity, StringComparer.OrdinalIgnoreCase))
+            return BadRequest(new { error = "Severity must be Low, Medium, High or Critical" });
 
         if (string.IsNullOrWhiteSpace(ticket.TicketId))
             ticket.TicketId = $"T-{Random.Shared.Next(1000, 9999)}";
