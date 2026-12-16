@@ -12,11 +12,13 @@ public class SupportController : ControllerBase
 {
     private readonly PatientOnLineDbContext _context;
     private readonly TriageService _triage;
+    private readonly ILogger<SupportController> _logger;
 
-    public SupportController(PatientOnLineDbContext context, TriageService triage)
+    public SupportController(PatientOnLineDbContext context, TriageService triage, ILogger<SupportController> logger)
     {
         _context = context;
         _triage = triage;
+        _logger = logger;
     }
 
     [HttpPost("triage")]
@@ -36,11 +38,13 @@ public class SupportController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(ticket.TicketId))
             ticket.TicketId = $"T-{Random.Shared.Next(1000, 9999)}";
-
+        
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         // Idempotency: same TicketId -> return stored result, don't re-triage
         var existing = await _context.SupportTickets.FindAsync(ticket.TicketId);
         if (existing != null)
         {
+            _logger.LogInformation("Triage duplicate TicketId={TicketId} Outcome=Duplicate", ticket.TicketId);
             return Ok(ToResult(existing));
         }
 
@@ -65,7 +69,10 @@ public class SupportController : ControllerBase
 
         _context.SupportTickets.Add(record);
         await _context.SaveChangesAsync();
-
+        
+        sw.Stop();
+        _logger.LogInformation("Triage completed TicketId={TicketId} PatientId={PatientId} Severity={Severity} Category={Category} Priority={Priority} DurationMs={DurationMs} Outcome=Created",
+            record.TicketId, record.PatientId, record.Severity, record.Category, record.PriorityScore, sw.ElapsedMilliseconds);
         return CreatedAtAction(nameof(GetTicket), new { ticketId = record.TicketId }, result);
     }
 
