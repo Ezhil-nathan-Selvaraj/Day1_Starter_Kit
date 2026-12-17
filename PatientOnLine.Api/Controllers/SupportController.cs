@@ -14,12 +14,14 @@ public class SupportController : ControllerBase
     private readonly PatientOnLineDbContext _context;
     private readonly TriageService _triage;
     private readonly ILogger<SupportController> _logger;
+    private readonly RunbookService _runbooks;
 
-    public SupportController(PatientOnLineDbContext context, TriageService triage, ILogger<SupportController> logger)
+    public SupportController(PatientOnLineDbContext context, TriageService triage, ILogger<SupportController> logger, RunbookService runbooks)
     {
         _context = context;
         _triage = triage;
         _logger = logger;
+        _runbooks = runbooks;
     }
     [Authorize(Roles = "SupportAgent")]
     [HttpPost("triage")]
@@ -105,6 +107,17 @@ public class SupportController : ControllerBase
 
         return Ok(tickets);
     }
+    [Authorize(Roles = "SupportAgent")]
+    [HttpGet("runbooks/search")]
+    public IActionResult SearchRunbook([FromQuery] string q)
+    {
+        var match = _runbooks.Search(q ?? "");
+        if (match == null)
+            return Ok(new { found = false, fallback = "General inquiry - needs manual review.", query = q });
+        _logger.LogInformation("Runbook matched Title={Title} File={File} Score={Score}", match.Title, match.File, match.Score);
+        return Ok(new { found = true, match.Title, match.File, match.Score, match.Excerpt });
+    }
+
 
 
     [HttpGet("triage/examples")]
