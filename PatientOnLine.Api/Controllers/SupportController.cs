@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PatientOnLine.Api.Data;
 using PatientOnLine.Api.Models;
@@ -77,6 +77,7 @@ public class SupportController : ControllerBase
         return CreatedAtAction(nameof(GetTicket), new { ticketId = record.TicketId }, result);
     }
 
+    [Authorize(Roles = "SupportAgent")]
     [HttpGet("triage/{ticketId}")]
     public async Task<ActionResult<TriageResultDto>> GetTicket(string ticketId)
     {
@@ -85,6 +86,7 @@ public class SupportController : ControllerBase
         return Ok(ToResult(existing));
     }
 
+    [Authorize(Roles = "SupportAgent")]
     [HttpGet("triage")]
     public async Task<IActionResult> GetAll([FromQuery] string? severity = null, [FromQuery] string? category = null)
     {

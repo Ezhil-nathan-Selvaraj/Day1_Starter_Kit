@@ -69,27 +69,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-//// Day 8: API Key auth for triage only - /health stays public
-//app.Use(async (context, next) =>
-//{
-//    if (context.Request.Path.StartsWithSegments("/api/support/triage"))
-//    {
-//        var expected = builder.Configuration["ApiKey"] ?? "dev-key-day8";
-//        if (!context.Request.Headers.TryGetValue("X-Api-Key", out var key) || key != expected)
-//        {
-//            context.Response.StatusCode = 401;
-//            await context.Response.WriteAsJsonAsync(new { error = "Unauthorized - missing or invalid X-Api-Key" });
-//            return;
-//        }
-//    }
-//    await next();
-//});
-
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.8-Day11", environment = app.Environment.EnvironmentName });
+app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.9-Day12", environment = app.Environment.EnvironmentName });
 
 // Auto-migrate on startup - so Docker + fresh SQL just works
 // Retry: SQL container may still be starting when API starts
@@ -134,4 +118,6 @@ record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
+
+
 
