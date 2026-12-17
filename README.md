@@ -1,44 +1,33 @@
-# Day 1 - Director Upskilling: TFS → Git + .NET 8 Foundation
-Ezhilnathan S. | Target: Director Healthcare Tech
+﻿# PatientOnLine API — WCF to .NET 10 Modernization
 
-## TODAY'S 60-MIN PLAN (Let's start now)
+Legacy WCF/WPF support workflow modernized to a secure, AI-enabled, CI/CD-deployed REST API on Azure.
 
-### Task 1: Git Setup (15 min)
-1. Install Git: https://git-scm.com/download/win
-2. Configure:
-   git config --global user.name "Ezhilnathan S"
-   git config --global user.email "ezhilnathan.selvaraj@outlook.com"
-3. Create GitHub account (if not): github.com
-4. Create new repo: wcf-to-rest-migration (Public)
-   - DO NOT init with README (we will push)
+## Problem
+Manual triage, no auth, no persistence proof, manual zip deploys, no regression protection for clinical routing rules.
 
-### Task 2: Create Local Migration Project (20 min)
-- This kit contains a sample WCF-style service (PatientOnLine legacy style)
-- We will migrate it to Git + convert to REST
+## Architecture
+- .NET 10 REST API (PatientOnLine.Api) + xUnit evals (PatientOnLine.Api.Tests)
+- JWT auth, SupportAgent role, rate limiting 10/min, validation
+- EF Core + Azure SQL (PatientOnLineDb, serverless auto-pause)
+- Rule-based triage + RAG runbook search (data-sync, prescription, login) with fallback
+- Application Insights structured logging
+- GitHub Actions: push -> eval tests (10 golden cases) -> publish -> Azure deploy
+- Azure: rg-learn-500 centralindia, App Service F1 Free, cost Dec 2026 INR 72.27
 
-Structure:
-- /Legacy_WCF_Sample (your old style)
-- /Modern_REST_API (.NET 8 target - we will create tomorrow)
+## Proof
+- GET /health -> Healthy, version per day (v2.2-Day15)
+- POST /api/support/triage: 401 no token, 403 Viewer, 200 SupportAgent
+- Persistence: POST T-1202 Critical Prescription -> GET round-trip on Azure SQL
+- RAG: GET /api/support/runbooks/search?q=not+syncing -> Data Sync Runbook
+- Evals: 10/10 golden cases gate every deploy
 
-### Task 3: First Git Push (10 min)
-cd Legacy_WCF_Sample
-git init
-git add .
-git commit -m "Initial: Legacy WCF sample from Fresenius PD domain"
-git branch -M main
-git remote add origin https://github.com/<your-username>/wcf-to-rest-migration.git
-git push -u origin main
+## Safety
+RequiresHumanApproval always true. Prescription = Critical, L3 + Clinical, do NOT auto-correct. AI suggestion only, IEC 62304 note in every triage result.
 
-### Task 4: Setup Branching Strategy (15 min)
-- Create branch: feature/migrate-to-rest
-git checkout -b feature/migrate-to-rest
-- Create PR template, .gitignore for .NET
+## Run Locally
+dotnet run --project PatientOnLine.Api
+dotnet test PatientOnLine.slnx
 
-DONE = You have completed Lab 1 - Part 1. Commit proof in tracker.
+## Deploy
+Push to feature/migrate-to-rest. GitHub Actions runs evals, publishes linux-x64, deploys to patientonline-learn-500. Stop app after demo to save cost.
 
-Tomorrow: Convert WCF contract to ASP.NET Core 8 minimal API.
-
----
-Your Advantage: You already manage 85+ across 5 countries - this lab gives you the story:
-"We migrated legacy WCF from TFS to Git + Azure DevOps, enabling trunk-based delivery"
-This is what Director interviewers want to hear.
