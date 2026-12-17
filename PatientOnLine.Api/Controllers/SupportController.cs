@@ -5,6 +5,7 @@ using PatientOnLine.Api.Models;
 using PatientOnLine.Api.Services;
 using Microsoft.AspNetCore.RateLimiting;
 namespace PatientOnLine.Api.Controllers;
+using Microsoft.AspNetCore.Authorization;
 
 [ApiController]
 [Route("api/support")]
@@ -20,7 +21,7 @@ public class SupportController : ControllerBase
         _triage = triage;
         _logger = logger;
     }
-
+    [Authorize(Roles = "SupportAgent")]
     [HttpPost("triage")]
     [EnableRateLimiting("triage")]
     public async Task<ActionResult<TriageResultDto>> Triage([FromBody] SupportTicketDto ticket)

@@ -3,6 +3,9 @@ using PatientOnLine.Api.Data;
 using PatientOnLine.Api.Services;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +43,22 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = 429;
 });
 
+var jwtKey = builder.Configuration["Jwt:Key"]!;
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+builder.Services.AddAuthorization();
 var app = builder.Build();
 
 // Configure pipeline
@@ -50,26 +69,27 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Day 8: API Key auth for triage only - /health stays public
-app.Use(async (context, next) =>
-{
-    if (context.Request.Path.StartsWithSegments("/api/support/triage"))
-    {
-        var expected = builder.Configuration["ApiKey"] ?? "dev-key-day8";
-        if (!context.Request.Headers.TryGetValue("X-Api-Key", out var key) || key != expected)
-        {
-            context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(new { error = "Unauthorized - missing or invalid X-Api-Key" });
-            return;
-        }
-    }
-    await next();
-});
+//// Day 8: API Key auth for triage only - /health stays public
+//app.Use(async (context, next) =>
+//{
+//    if (context.Request.Path.StartsWithSegments("/api/support/triage"))
+//    {
+//        var expected = builder.Configuration["ApiKey"] ?? "dev-key-day8";
+//        if (!context.Request.Headers.TryGetValue("X-Api-Key", out var key) || key != expected)
+//        {
+//            context.Response.StatusCode = 401;
+//            await context.Response.WriteAsJsonAsync(new { error = "Unauthorized - missing or invalid X-Api-Key" });
+//            return;
+//        }
+//    }
+//    await next();
+//});
 
 app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.7-Day10", environment = app.Environment.EnvironmentName });
+app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.7-Day11", environment = app.Environment.EnvironmentName });
 
 // Auto-migrate on startup - so Docker + fresh SQL just works
 // Retry: SQL container may still be starting when API starts
