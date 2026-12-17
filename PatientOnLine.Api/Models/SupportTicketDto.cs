@@ -1,4 +1,4 @@
-
+﻿
 namespace PatientOnLine.Api.Models;
 
 public class SupportTicketDto
@@ -23,6 +23,6 @@ public class TriageResultDto
     public string DraftRca { get; set; } = string.Empty;
     public string RecommendedAction { get; set; } = string.Empty;
     public bool RequiresHumanApproval { get; set; } = true;
-    public string AiModel { get; set; } = "Local-Rule-Based-Triage v1 (Simulates Azure OpenAI)";
+    public string TriageSource { get; set; } = "Rules";    public string AiModel { get; set; } = "Local-Rule-Based-Triage v1 (Simulates Azure OpenAI)";
     public string ResponsibleAiNote { get; set; } = "AI suggestion only - L3 human must approve before clinical action. IEC 62304 compliance.";
 }

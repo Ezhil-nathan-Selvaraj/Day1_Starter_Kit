@@ -14,14 +14,14 @@ public class SupportController : ControllerBase
     private readonly PatientOnLineDbContext _context;
     private readonly TriageService _triage;
     private readonly ILogger<SupportController> _logger;
-    private readonly RunbookService _runbooks;
+    private readonly RunbookService _runbooks;    private readonly ILlmTriageService _llm;
 
-    public SupportController(PatientOnLineDbContext context, TriageService triage, ILogger<SupportController> logger, RunbookService runbooks)
+    public SupportController(PatientOnLineDbContext context, TriageService triage, ILogger<SupportController> logger, RunbookService runbooks, ILlmTriageService llm)
     {
         _context = context;
         _triage = triage;
         _logger = logger;
-        _runbooks = runbooks;
+        _runbooks = runbooks;        _llm = llm;
     }
     [Authorize(Roles = "SupportAgent")]
     [HttpPost("triage")]
@@ -52,6 +52,27 @@ public class SupportController : ControllerBase
         }
 
         var result = _triage.Triage(ticket);
+        result.TriageSource = "Rules";
+        if (result.Category == "General")
+        {
+            try
+            {
+                var llm = await _llm.TryTriageAsync(ticket.Title + " " + ticket.Description, HttpContext.RequestAborted);
+                if (llm != null)
+                {
+                    var keyword = llm.Category == "Data Sync" ? "sync" : llm.Category == "Prescription" ? "prescription" : "slow";
+                    result = _triage.Triage(new SupportTicketDto { TicketId = ticket.TicketId, Title = keyword, Description = keyword });
+                    result.TriageSource = "Llm";
+                    result.AiModel = "Mock-LLM v1 (Azure OpenAI interface)";
+                }
+            }
+            catch (Exception ex)
+            {
+                result.TriageSource = "Fallback";
+                _logger.LogWarning(ex, "LLM triage failed TicketId={TicketId} TriageSource=Fallback", ticket.TicketId);
+            }
+        }
+        _logger.LogInformation("TriageSource={TriageSource} TicketId={TicketId} Category={Category}", result.TriageSource, ticket.TicketId, result.Category);
 
         var record = new SupportTicketRecord
         {
@@ -142,4 +163,5 @@ public class SupportController : ControllerBase
         RequiresHumanApproval = r.RequiresHumanApproval
     };
 }
+
 

@@ -28,7 +28,7 @@ builder.Services.AddOpenApi();
 // Day 4 - EF Core + SQL Server
 builder.Services.AddDbContext<PatientOnLineDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddScoped<TriageService>();
+builder.Services.AddScoped<TriageService>();builder.Services.AddScoped<ILlmTriageService, MockLlmTriageService>();
 builder.Services.AddSingleton<RunbookService>();
 
 // Day 8: Rate limiting - 10 req/min per IP on triage
@@ -74,7 +74,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v2.2-Day15", environment = app.Environment.EnvironmentName });
+app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v2.3-Day16", environment = app.Environment.EnvironmentName });
 
 // Auto-migrate on startup - so Docker + fresh SQL just works
 // Retry: SQL container may still be starting when API starts
@@ -119,6 +119,7 @@ record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
+
 
 
 
