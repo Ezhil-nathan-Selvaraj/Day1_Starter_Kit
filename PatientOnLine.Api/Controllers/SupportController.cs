@@ -57,9 +57,9 @@ public class SupportController : ControllerBase
         {
             TicketId = ticket.TicketId,
             PatientId = ticket.PatientId,
-            Title = ticket.Title,
+            Title = ticket.Title ?? "",
             Description = ticket.Description,
-            Product = ticket.Product,
+            Product = ticket.Product ?? "",
             ReportedAt = ticket.ReportedAt,
             Category = result.Category,
             Severity = result.Severity,
@@ -142,3 +142,4 @@ public class SupportController : ControllerBase
         RequiresHumanApproval = r.RequiresHumanApproval
     };
 }
+

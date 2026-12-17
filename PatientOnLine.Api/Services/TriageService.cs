@@ -1,4 +1,4 @@
-using PatientOnLine.Api.Models;
+﻿using PatientOnLine.Api.Models;
 
 namespace PatientOnLine.Api.Services;
 
@@ -7,7 +7,7 @@ public class TriageService
     public TriageResultDto Triage(SupportTicketDto ticket)
     {
         var text = (ticket.Title + " " + ticket.Description).ToLowerInvariant();
-        var result = new TriageResultDto { TicketId = ticket.TicketId };
+        var result = new TriageResultDto { TicketId = ticket.TicketId ?? "" };
 
         if (text.Contains("sync") || text.Contains("offline"))
         {
