@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using PatientOnLine.Api.Data;
 using PatientOnLine.Api.Services;
 using Microsoft.AspNetCore.RateLimiting;
@@ -89,7 +89,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.7-Day11", environment = app.Environment.EnvironmentName });
+app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v1.8-Day11", environment = app.Environment.EnvironmentName });
 
 // Auto-migrate on startup - so Docker + fresh SQL just works
 // Retry: SQL container may still be starting when API starts
@@ -134,3 +134,4 @@ record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
+
