@@ -74,7 +74,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v2.0-Day13", environment = app.Environment.EnvironmentName });
+app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v2.1-Day14", environment = app.Environment.EnvironmentName });
 
 // Auto-migrate on startup - so Docker + fresh SQL just works
 // Retry: SQL container may still be starting when API starts

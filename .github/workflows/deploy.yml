@@ -16,6 +16,9 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Eval tests (10 golden cases)
+        run: dotnet test PatientOnLine.Api.Tests/PatientOnLine.Api.Tests.csproj -c Release
+
 
       - name: Restore + Publish
         run: |
@@ -33,4 +36,5 @@ jobs:
           app-name: "patientonline-learn-500"
           slot-name: "Production"
           package: PatientOnLine.Api/publish
+
 
