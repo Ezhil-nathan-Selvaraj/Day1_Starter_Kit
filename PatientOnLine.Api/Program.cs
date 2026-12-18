@@ -74,7 +74,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v2.4-Day17", environment = app.Environment.EnvironmentName });
+app.MapGet("/health", () => new { status = "Healthy", timestamp = DateTime.UtcNow, version = "v2.5-Day18", environment = app.Environment.EnvironmentName });
 
 // Auto-migrate on startup - so Docker + fresh SQL just works
 // Retry: SQL container may still be starting when API starts
@@ -119,6 +119,7 @@ record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
+
 
 
 
